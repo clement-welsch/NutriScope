@@ -15,7 +15,7 @@
 4. Choix du modèle retenu pour l'application, avec ses critères (performance, latence, simplicité de maintenance) tracés dans une ADR (`docs/decisions/`).
 5. Rédiger la note honnête « ce que le modèle rate » : limites, biais possibles par rayon, cas où ne pas lui faire confiance.
 
-**À committer** : notebook comparatif + ADR + `docs/ml/limites_nutriscore.md`.
+**À committer** : [notebook comparatif](../../../notebooks/ml_nutriscore_tp15.ipynb) + [ADR](../../decisions/ADR-TP15-modele-nutriscore.md) + [note de limites](../../ml/limites_nutriscore.md).
 
 ## Mise en situation
 
@@ -121,7 +121,7 @@ hésitation est un vrai plus, et prépare la phase 6.
 
 ### Étape 5 — L'ADR (30 min) — point 4 du sujet
 
-Un fichier `docs/decisions/ADR-001-modele-nutriscore.md`, une page, cinq sections :
+Un fichier [ADR TP15](../../decisions/ADR-TP15-modele-nutriscore.md), une page, cinq sections :
 contexte, options considérées (au moins trois, avec leurs chiffres), décision,
 conséquences, ce qui déclencherait une révision.
 
