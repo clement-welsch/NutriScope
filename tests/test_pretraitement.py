@@ -96,6 +96,8 @@ def test_preparer_entree_produit_preserve_valeurs_manquantes_et_zeros():
     colonnes_zero = ["energy-kcal_100g", "fiber_100g"]
     assert resultat.loc[0, colonnes_zero].tolist() == [0.0, 0.0]
     assert resultat.drop(columns=colonnes_zero).isna().all().all()
+    assert pd.api.types.is_object_dtype(resultat["pnns_groups_1"])
+    assert pd.api.types.is_object_dtype(resultat["pnns_groups_2"])
 
 
 def test_preparer_entree_produit_ignore_la_cible_et_les_colonnes_hors_contrat():

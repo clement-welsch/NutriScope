@@ -1,5 +1,8 @@
 """Prétraitement des variables pour la prédiction du Nutri-Score (TP 14 / TP 23)."""
 
+from collections.abc import Mapping
+from decimal import Decimal
+
 import pandas as pd
 
 NUMERIC_FEATURES: list[str] = [
@@ -67,7 +70,7 @@ def ajouter_ecart_energie(X: pd.DataFrame) -> pd.DataFrame:
     return X_copy
 
 
-def preparer_entree_produit(nutriments_bdd: dict[str, float | None]) -> pd.DataFrame:
+def preparer_entree_produit(nutriments_bdd: Mapping[str, Decimal | float | None]) -> pd.DataFrame:
     """Transforme une ligne de la table `nutrients` en entrée prête pour le modèle TP 14.
 
     Objectif :
@@ -95,6 +98,7 @@ def preparer_entree_produit(nutriments_bdd: dict[str, float | None]) -> pd.DataF
             ligne[col_modele] = float(valeur)
 
     df = pd.DataFrame([ligne], columns=FEATURES)
-    df[NUMERIC_FEATURES] = df[NUMERIC_FEATURES].astype(float)
-
-    return df
+    # L'encodeur attend des colonnes de type objet, même quand toutes les
+    # catégories sont manquantes.
+    types = {**dict.fromkeys(NUMERIC_FEATURES, float), **dict.fromkeys(CATEGORICAL_FEATURES, object)}
+    return df.astype(types)
