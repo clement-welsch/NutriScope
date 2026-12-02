@@ -1,0 +1,21 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Vérification Ruff
+        entry: uv run --locked ruff check --force-exclude
+        language: system
+        types: [python]
+
+      - id: ruff-format
+        name: Vérification du formatage Ruff
+        entry: uv run --locked ruff format --check --force-exclude
+        language: system
+        types: [python]
+
+      - id: pytest
+        name: Tests pytest
+        entry: uv run --locked pytest
+        language: system
+        files: '\.py$|^(pyproject\.toml|uv\.lock|\.pre-commit-config\.yaml)$'
+        pass_filenames: false
