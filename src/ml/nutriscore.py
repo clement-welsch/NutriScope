@@ -1,12 +1,7 @@
 """Chargement et inférence du pipeline de classification Nutri-Score du TP 14."""
 
-import sys
 from decimal import Decimal
 from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[2]
-if not __package__ and str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 
 import joblib
 from sklearn.pipeline import Pipeline
