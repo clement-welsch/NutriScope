@@ -19,3 +19,4 @@ repos:
         language: system
         files: '\.py$|^(pyproject\.toml|uv\.lock|\.pre-commit-config\.yaml)$'
         pass_filenames: false
+
