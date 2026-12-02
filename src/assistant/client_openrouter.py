@@ -1,10 +1,10 @@
 """Client minimal pour l'API Chat Completions d'OpenRouter (urllib, sans dépendance)."""
+
 import json
 import os
 import time
 import urllib.error
 import urllib.request
-
 
 URL_CHAT_COMPLETIONS = "https://openrouter.ai/api/v1/chat/completions"
 

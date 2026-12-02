@@ -1,4 +1,5 @@
 """Entrée photo de l'assistant : formulation déterministe des données contrôlées."""
+
 from src.scanner import scanner_photo
 
 
@@ -14,7 +15,11 @@ def repondre_photo(photo, catalogue, client, **options):
         else:
             texte = "Étiquette non vérifiée : je ne peux pas confirmer une fiche du catalogue ni son Nutri-Score."
         texte += f" Lecture OCR pour {scan['base']} (à contrôler sur l'emballage) : "
-        texte += "; ".join(f"{k} : non renseigné" if v is None else
-                           f"{k} : {v:g} {'kcal' if k == 'kcal' else 'g'}"
-                           for k, v in scan["nutriments"].items()) + "."
+        texte += (
+            "; ".join(
+                f"{k} : non renseigné" if v is None else f"{k} : {v:g} {'kcal' if k == 'kcal' else 'g'}"
+                for k, v in scan["nutriments"].items()
+            )
+            + "."
+        )
     return {"reponse": texte, "scanner": scan}

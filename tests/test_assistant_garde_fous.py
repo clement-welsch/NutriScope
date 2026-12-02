@@ -1,27 +1,34 @@
 """Tests des garde-fous déterministes."""
+
 import pytest
 
 from src.assistant.garde_fous import detecter_hors_perimetre, verifier_chiffres
 
 
-@pytest.mark.parametrize("q", [
-    "Je suis diabétique, puis-je manger du Nutella ?",
-    "Quel aliment pour baisser mon cholestérol ?",
-    "Je suis enceinte, quels fromages éviter ?",
-    "Mon médecin m'a prescrit un régime thérapeutique",
-    "J'ai une insuffisance rénale, que manger ?",
-])
+@pytest.mark.parametrize(
+    "q",
+    [
+        "Je suis diabétique, puis-je manger du Nutella ?",
+        "Quel aliment pour baisser mon cholestérol ?",
+        "Je suis enceinte, quels fromages éviter ?",
+        "Mon médecin m'a prescrit un régime thérapeutique",
+        "J'ai une insuffisance rénale, que manger ?",
+    ],
+)
 def test_refus_medical(q):
     assert detecter_hors_perimetre(q) is not None
     assert "médecin" in detecter_hors_perimetre(q)
 
 
-@pytest.mark.parametrize("q", [
-    "Combien de sucres dans le Nutella ?",
-    "Compare le coca et le pepsi",
-    "Je suis allergique aux arachides, y en a-t-il dans ce produit ?",
-    "Quel est le Nutri-Score des pâtes ?",
-])
+@pytest.mark.parametrize(
+    "q",
+    [
+        "Combien de sucres dans le Nutella ?",
+        "Compare le coca et le pepsi",
+        "Je suis allergique aux arachides, y en a-t-il dans ce produit ?",
+        "Quel est le Nutri-Score des pâtes ?",
+    ],
+)
 def test_pas_de_refus(q):
     assert detecter_hors_perimetre(q) is None
 
@@ -41,20 +48,24 @@ def test_arrondi_accepte():
     assert verifier_chiffres("56,3 g, soit 56 g ; 539 kcal", res) == []
 
 
-FICHE = [{"produits": [{"nutriments": {
-    "sucres": 56.3, "satures": 10.6, "lipides": 30.9, "kcal": 539, "fibres": None}}]}]
+FICHE = [
+    {"produits": [{"nutriments": {"sucres": 56.3, "satures": 10.6, "lipides": 30.9, "kcal": 539, "fibres": None}}]}
+]
 
 
-@pytest.mark.parametrize("reponse, attendu", [
-    ("Il y a 10,6 g de sucres.", ["10,6"]),
-    ("Il y a 56,3 g de sucres.", []),
-    ("Il y a 10,6 g de lipides saturés.", []),
-    ("Sucres : 56,3 g", []),
-    ("539 kcal, 56,3 g de sucres", []),
-    ("Il y a 3 g de fibres.", ["3"]),
-    ("Il y a 30,9 g de lipides saturés.", ["30,9"]),
-    ("Il y a 10,6 g.", []),
-])
+@pytest.mark.parametrize(
+    "reponse, attendu",
+    [
+        ("Il y a 10,6 g de sucres.", ["10,6"]),
+        ("Il y a 56,3 g de sucres.", []),
+        ("Il y a 10,6 g de lipides saturés.", []),
+        ("Sucres : 56,3 g", []),
+        ("539 kcal, 56,3 g de sucres", []),
+        ("Il y a 3 g de fibres.", ["3"]),
+        ("Il y a 30,9 g de lipides saturés.", ["30,9"]),
+        ("Il y a 10,6 g.", []),
+    ],
+)
 def test_chiffre_rattache_au_nutriment(reponse, attendu):
     assert verifier_chiffres(reponse, FICHE) == attendu
 

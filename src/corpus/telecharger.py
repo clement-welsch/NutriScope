@@ -9,6 +9,7 @@ urllib ne passe pas ; le texte a été enregistré à la main depuis le navigate
 (contenu de l'article, sans le menu ni les liens « en ce moment »).
 Les licences de chaque source sont décrites dans docs/ia/corpus.md.
 """
+
 import io
 import re
 import urllib.request
@@ -17,10 +18,19 @@ from html.parser import HTMLParser
 from src.assistant.catalogue import RACINE
 
 SOURCES = [
-    ("pnns_adultes", "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite"),
-    ("nutriscore_spf", "https://www.santepubliquefrance.fr/determinants-de-sante/nutrition-et-activite-physique/articles/nutri-score"),
+    (
+        "pnns_adultes",
+        "https://www.mangerbouger.fr/l-essentiel/les-recommandations-sur-l-alimentation-l-activite-physique-et-la-sedentarite",
+    ),
+    (
+        "nutriscore_spf",
+        "https://www.santepubliquefrance.fr/determinants-de-sante/nutrition-et-activite-physique/articles/nutri-score",
+    ),
     ("nutriscore_santefr", "https://www.sante.fr/ce-quil-faut-savoir-sur-le-nouveau-nutri-score"),
-    ("nutriscore_viepublique", "https://www.vie-publique.fr/questions-reponses/286134-le-nutri-score-en-cinq-questions"),
+    (
+        "nutriscore_viepublique",
+        "https://www.vie-publique.fr/questions-reponses/286134-le-nutri-score-en-cinq-questions",
+    ),
 ]
 DOSSIER = RACINE / "data" / "corpus" / "documents"
 IGNORES = {"script", "style", "noscript", "svg", "nav", "header", "footer", "form", "button", "iframe"}
@@ -66,7 +76,9 @@ class ExtracteurHtml(HTMLParser):
         lignes = [re.sub(r"[ \t\xa0]+", " ", l).strip() for l in brut.splitlines()]
         texte = re.sub(r"\n{3,}", "\n\n", "\n".join(lignes)).strip()
         # bandeau de maintenance de mangerbouger.fr, répété sur chaque page
-        return re.sub(r"Plusieurs pages de notre site.*?Merci pour votre compréhension\.\s*", "", texte, flags=re.S)
+        return re.sub(
+            r"Plusieurs pages de notre site.*?Merci pour votre compréhension\.\s*", "", texte, flags=re.DOTALL
+        )
 
 
 def extraire_html(octets: bytes) -> str:
@@ -77,6 +89,7 @@ def extraire_html(octets: bytes) -> str:
 
 def extraire_pdf(octets: bytes) -> str:
     from pypdf import PdfReader  # import local : pypdf n'est requis que pour les PDF
+
     return "\n\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(octets)).pages).strip()
 
 
@@ -108,7 +121,8 @@ def main():
             if id_ == "pnns_adultes":
                 for sous_url in sous_pages(octets, url):
                     texte += "\n\n=====\n" + extraire(sous_url, *telecharger(sous_url))
-        except Exception as e:  # une source en échec ne bloque pas les autres
+        # Une erreur de téléchargement ou d'extraction ne bloque que cette source.
+        except Exception as e:  # noqa: BLE001
             print(f"{id_} : ÉCHEC ({e})")
             continue
         if not texte:  # page vide (défi JavaScript) : on n'écrase pas un texte déjà enregistré à la main

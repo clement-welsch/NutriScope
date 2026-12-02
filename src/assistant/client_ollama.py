@@ -1,4 +1,5 @@
 """Client minimal pour l'API /api/chat d'Ollama (urllib, sans dépendance)."""
+
 import json
 import os
 import time
@@ -38,12 +39,8 @@ class ClientOllama:
             detail = e.read().decode("utf-8", errors="replace")
             raise RuntimeError(f"Ollama a répondu une erreur HTTP {e.code} : {detail}") from e
         except (urllib.error.URLError, OSError) as e:
-            raise ConnectionError(
-                f"Ollama injoignable sur {self.url} (est-il lancé ? `ollama serve`) : {e}"
-            ) from e
+            raise ConnectionError(f"Ollama injoignable sur {self.url} (est-il lancé ? `ollama serve`) : {e}") from e
         message = dict(donnees.get("message", {}))
         message["_latence_s"] = time.perf_counter() - debut
-        message["_tokens"] = {
-            k: donnees[k] for k in ("prompt_eval_count", "eval_count") if k in donnees
-        }
+        message["_tokens"] = {k: donnees[k] for k in ("prompt_eval_count", "eval_count") if k in donnees}
         return message

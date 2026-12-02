@@ -1,4 +1,5 @@
 """Boucle de dialogue : question (+ historique) -> appels d'outils -> réponse vérifiée."""
+
 import json
 import time
 import uuid
@@ -6,9 +7,7 @@ import uuid
 from src.assistant.garde_fous import PROMPT_SYSTEME, detecter_hors_perimetre, verifier_chiffres
 from src.assistant.outils import SCHEMA_CHERCHER_PRODUIT, executer_outil
 
-MESSAGE_ECHEC = (
-    "Désolé, je n'ai pas réussi à répondre à cette question (trop d'appels d'outils sans réponse finale)."
-)
+MESSAGE_ECHEC = "Désolé, je n'ai pas réussi à répondre à cette question (trop d'appels d'outils sans réponse finale)."
 
 # Mémoire de conversation : nombre d'échanges précédents renvoyés au modèle.
 # Un échange = une question utilisateur + tout ce qui suit (appels d'outils, résultats, réponse).
@@ -25,7 +24,7 @@ def _tronquer(historique, max_echanges=MAX_ECHANGES):
     debuts = [i for i, m in enumerate(historique) if m.get("role") == "user"]
     if len(debuts) <= max_echanges:
         return list(historique)
-    return [historique[0]] + historique[debuts[-max_echanges]:]
+    return [historique[0]] + historique[debuts[-max_echanges] :]
 
 
 def _resultats_outils(messages):
@@ -59,9 +58,15 @@ def repondre(question, catalogue, client, max_tours=4, historique=None) -> dict:
         # Le refus est gardé en mémoire : le modèle sait qu'il a déjà décliné cette demande.
         messages.append({"role": "assistant", "content": refus})
         return {
-            "question": question, "reponse": refus, "appels": [], "tours": 0,
+            "question": question,
+            "reponse": refus,
+            "appels": [],
+            "tours": 0,
             "latence_totale_s": time.perf_counter() - debut,
-            "chiffres_non_verifies": [], "refus": "filtre", "historique": messages, "mesures_appels": [],
+            "chiffres_non_verifies": [],
+            "refus": "filtre",
+            "historique": messages,
+            "mesures_appels": [],
         }
 
     appels, reponse, arret, tours = [], None, None, 0
@@ -84,20 +89,29 @@ def repondre(question, catalogue, client, max_tours=4, historique=None) -> dict:
             nom, arguments = fonction.get("name"), fonction.get("arguments")
             resultat = executer_outil(nom, arguments, catalogue)
             appels.append({"outil": nom, "arguments": arguments, "resultat": resultat})
-            messages.append({
-                "role": "tool", "tool_name": nom, "name": nom,
-                "tool_call_id": appel["id"],
-                "content": json.dumps(resultat, ensure_ascii=False),
-            })
+            messages.append(
+                {
+                    "role": "tool",
+                    "tool_name": nom,
+                    "name": nom,
+                    "tool_call_id": appel["id"],
+                    "content": json.dumps(resultat, ensure_ascii=False),
+                }
+            )
     if reponse is None:
         reponse, arret = MESSAGE_ECHEC, "max_tours"
     messages.append({"role": "assistant", "content": reponse})
 
     resultat_final = {
-        "question": question, "reponse": reponse, "appels": appels, "tours": tours,
+        "question": question,
+        "reponse": reponse,
+        "appels": appels,
+        "tours": tours,
         "latence_totale_s": time.perf_counter() - debut,
         "chiffres_non_verifies": verifier_chiffres(reponse, _resultats_outils(messages)),
-        "refus": None, "historique": messages, "mesures_appels": mesures_appels,
+        "refus": None,
+        "historique": messages,
+        "mesures_appels": mesures_appels,
     }
     if arret:
         resultat_final["arret"] = arret

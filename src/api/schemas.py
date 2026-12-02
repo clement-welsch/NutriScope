@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 # ---------- GET /produits/{code} ----------
 
+
 class Nutrients(BaseModel):
     """Valeurs pour 100 g. None quand la donnée manque dans la base."""
 
@@ -39,6 +40,7 @@ class Product(BaseModel):
 
 # ---------- GET /produits/{code}/score ----------
 
+
 class Score(BaseModel):
     code: str = Field(examples=["3017620422003"])
     predicted_grade: str = Field(description="Grade prédit par le modèle du TP 14 (a à e)", examples=["e"])
@@ -47,6 +49,7 @@ class Score(BaseModel):
 
 
 # ---------- GET /produits/{code}/substituts ----------
+
 
 class Substitute(BaseModel):
     code: str = Field(examples=["3045320094084"])
@@ -62,6 +65,7 @@ class Substitutes(BaseModel):
 
 
 # ---------- POST /assistant ----------
+
 
 class AssistantQuestion(BaseModel):
     question: str = Field(min_length=1, max_length=500, examples=["Le Nutella est-il riche en sucre ?"])

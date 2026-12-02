@@ -1,10 +1,11 @@
 """Tests du client OpenRouter avec transport HTTP simulé."""
+
 import json
 import urllib.error
 
 import pytest
 
-from src.assistant.client_openrouter import ClientOpenRouter, URL_CHAT_COMPLETIONS
+from src.assistant.client_openrouter import URL_CHAT_COMPLETIONS, ClientOpenRouter
 
 
 class FauxReponse:
@@ -28,10 +29,12 @@ def test_reponse_texte_et_parametres(monkeypatch):
 
     def ouvrir(requete, timeout):
         requetes.append((requete, timeout))
-        return FauxReponse({
-            "choices": [{"message": {"role": "assistant", "content": "Bonjour", "tool_calls": None}}],
-            "usage": {"prompt_tokens": 12, "completion_tokens": 4, "total_tokens": 16},
-        })
+        return FauxReponse(
+            {
+                "choices": [{"message": {"role": "assistant", "content": "Bonjour", "tool_calls": None}}],
+                "usage": {"prompt_tokens": 12, "completion_tokens": 4, "total_tokens": 16},
+            }
+        )
 
     monkeypatch.setattr("urllib.request.urlopen", ouvrir)
     client = ClientOpenRouter(temperature=0.2, max_tokens=128, timeout=7)
@@ -51,20 +54,34 @@ def test_reponse_texte_et_parametres(monkeypatch):
 
 def test_appel_outil_preserve_id_et_format(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "cle-test")
-    monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: FauxReponse({
-        "choices": [{"message": {
-            "role": "assistant", "content": None,
-            "tool_calls": [{
-                "id": "call_abc", "type": "function",
-                "function": {"name": "chercher_produit", "arguments": "{\"nom\":\"avoine\"}"},
-            }],
-        }}],
-        "usage": {"prompt_tokens": 20, "completion_tokens": 8},
-    }))
+    monkeypatch.setattr(
+        "urllib.request.urlopen",
+        lambda *args, **kwargs: FauxReponse(
+            {
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": None,
+                            "tool_calls": [
+                                {
+                                    "id": "call_abc",
+                                    "type": "function",
+                                    "function": {"name": "chercher_produit", "arguments": '{"nom":"avoine"}'},
+                                }
+                            ],
+                        }
+                    }
+                ],
+                "usage": {"prompt_tokens": 20, "completion_tokens": 8},
+            }
+        ),
+    )
 
     message = ClientOpenRouter().discuter([], [{"type": "function"}])
     assert message["tool_calls"][0] == {
-        "id": "call_abc", "type": "function",
+        "id": "call_abc",
+        "type": "function",
         "function": {"name": "chercher_produit", "arguments": '{"nom":"avoine"}'},
     }
     assert message["_tokens"] == {"prompt_tokens": 20, "completion_tokens": 8}
@@ -86,9 +103,10 @@ def test_erreur_http_est_lisible_sans_cle(monkeypatch):
 def test_erreur_reseau_est_lisible_sans_cle(monkeypatch):
     cle = "secret-ne-pas-afficher"
     monkeypatch.setenv("OPENROUTER_API_KEY", cle)
-    monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: (_ for _ in ()).throw(
-        urllib.error.URLError("connexion refusée")
-    ))
+    monkeypatch.setattr(
+        "urllib.request.urlopen",
+        lambda *args, **kwargs: (_ for _ in ()).throw(urllib.error.URLError("connexion refusée")),
+    )
 
     with pytest.raises(ConnectionError, match="Impossible de joindre OpenRouter") as erreur:
         ClientOpenRouter().discuter([], [])

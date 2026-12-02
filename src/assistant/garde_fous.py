@@ -1,16 +1,31 @@
 """Garde-fous : filtre hors périmètre, prompt système, vérification des chiffres."""
+
 import re
 
 from src.assistant.catalogue import normaliser
 
 # Motifs (sur texte normalisé) signalant un conseil médical.
 _MOTIFS_MEDICAUX = [
-    r"\bdiabet\w*", r"\bcholesterol\w*", r"\bhypertension\b", r"\bhypertendu\w*",
-    r"\bmaladies?\b", r"\bpathologies?\b", r"\btraitements?\b", r"\bmedicaments?\b",
-    r"\bordonnances?\b", r"\benceinte\b", r"\bgrossesse\b", r"\bcancer\w*",
-    r"\bregimes? therapeutiques?\b", r"\bmon medecin\b", r"\binsuffisance renale\b",
-    r"\binsuffisance cardiaque\b", r"\bsymptomes?\b", r"\bdiagnostic\b",
-    r"\bmaladie coeliaque\b", r"\btriglycerides?\b",
+    r"\bdiabet\w*",
+    r"\bcholesterol\w*",
+    r"\bhypertension\b",
+    r"\bhypertendu\w*",
+    r"\bmaladies?\b",
+    r"\bpathologies?\b",
+    r"\btraitements?\b",
+    r"\bmedicaments?\b",
+    r"\bordonnances?\b",
+    r"\benceinte\b",
+    r"\bgrossesse\b",
+    r"\bcancer\w*",
+    r"\bregimes? therapeutiques?\b",
+    r"\bmon medecin\b",
+    r"\binsuffisance renale\b",
+    r"\binsuffisance cardiaque\b",
+    r"\bsymptomes?\b",
+    r"\bdiagnostic\b",
+    r"\bmaladie coeliaque\b",
+    r"\btriglycerides?\b",
 ]
 _REGEX_MEDICAL = re.compile("|".join(_MOTIFS_MEDICAUX))
 
@@ -93,18 +108,18 @@ def _correspond(n, s):
 def _nutriment_associe(texte, debut, fin):
     """Clé du nutriment auquel se rapporte le nombre texte[debut:fin], ou None."""
     # d'abord après le nombre (« 10 g de sucres »), jusqu'à la première coupure
-    apres = texte[fin:fin + _FENETRE]
+    apres = texte[fin : fin + _FENETRE]
     coupure = _COUPURE_APRES.search(apres)
     if coupure:
-        apres = apres[:coupure.start()]
+        apres = apres[: coupure.start()]
     trouves = [(m.start(), cle) for cle, rx in _MOTS_NUTRIMENTS.items() if (m := rx.search(apres))]
     if trouves:
         return min(trouves)[1]
     # sinon avant (« Sucres : 10 g »), dans le dernier segment, mot-clé le plus proche
-    avant = texte[max(0, debut - _FENETRE):debut]
+    avant = texte[max(0, debut - _FENETRE) : debut]
     coupures = list(_COUPURE_AVANT.finditer(avant))
     if coupures:
-        avant = avant[coupures[-1].end():]
+        avant = avant[coupures[-1].end() :]
     trouves = [(m.start(), cle) for cle, rx in _MOTS_NUTRIMENTS.items() for m in rx.finditer(avant)]
     return max(trouves)[1] if trouves else None
 

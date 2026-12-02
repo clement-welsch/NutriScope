@@ -1,4 +1,5 @@
 """Chargement du catalogue produits/nutriments et construction des fiches."""
+
 import unicodedata
 from pathlib import Path
 

@@ -9,6 +9,7 @@ Sous-ensemble retenu (le catalogue entier est trop gros) :
 
 Usage : python -m src.corpus.fiches
 """
+
 import json
 from datetime import datetime
 from pathlib import Path
@@ -19,9 +20,18 @@ from src.assistant.catalogue import RACINE, charger_catalogue, construire_fiche
 
 NB_PRODUITS = 5000
 CODES_EVAL = [
-    "3017620422003", "5449000000996", "7622210449283", "3229820129488",
-    "3175680011480", "3033710065967", "3168930010265", "3046920022606",
-    "8000500310427", "3017760000109", "3270190207924", "5000159407236",
+    "3017620422003",
+    "5449000000996",
+    "7622210449283",
+    "3229820129488",
+    "3175680011480",
+    "3033710065967",
+    "3168930010265",
+    "3046920022606",
+    "8000500310427",
+    "3017760000109",
+    "3270190207924",
+    "5000159407236",
 ]
 NON_RENSEIGNE = "non renseigné"
 FICHIER_PRODUITS = RACINE / "data" / "extracts" / "products.parquet"
@@ -64,15 +74,17 @@ def fiche_en_texte(fiche: dict, rayon, date_export) -> str:
         f"sucres {_valeur_texte(nut.get('sucres'), 'g')} ; sel {_valeur_texte(nut.get('sel'), 'g')} ; "
         f"fibres {_valeur_texte(nut.get('fibres'), 'g')} ; protéines {_valeur_texte(nut.get('proteines'), 'g')}"
     )
-    return "\n".join([
-        f"Produit : {fiche.get('nom') or NON_RENSEIGNE} — {fiche.get('marque') or NON_RENSEIGNE}",
-        f"Code-barres : {fiche['code']}",
-        f"Rayon : {rayon or NON_RENSEIGNE}",
-        f"Nutri-Score : {fiche.get('nutriscore') or NON_RENSEIGNE}",
-        f"Valeurs pour 100 g : {valeurs}",
-        f"Données incomplètes : {incompletes}",
-        f"Source : Open Food Facts (licence ODbL), export du {date_export}",
-    ])
+    return "\n".join(
+        [
+            f"Produit : {fiche.get('nom') or NON_RENSEIGNE} — {fiche.get('marque') or NON_RENSEIGNE}",
+            f"Code-barres : {fiche['code']}",
+            f"Rayon : {rayon or NON_RENSEIGNE}",
+            f"Nutri-Score : {fiche.get('nutriscore') or NON_RENSEIGNE}",
+            f"Valeurs pour 100 g : {valeurs}",
+            f"Données incomplètes : {incompletes}",
+            f"Source : Open Food Facts (licence ODbL), export du {date_export}",
+        ]
+    )
 
 
 def _rayon(tags) -> str | None:
@@ -108,14 +120,20 @@ def generer(dossier_sortie=DOSSIER_SORTIE) -> int:
             rayon = _rayon(rayons.get(ligne["code"]))
             texte = fiche_en_texte(fiche, rayon, date_export)
             (dossier_sortie / f"{fiche['code']}.txt").write_text(texte, encoding="utf-8")
-            meta.write(json.dumps({
-                "code": fiche["code"],
-                "nom": fiche["nom"],
-                "marque": fiche["marque"],
-                "rayon": rayon,
-                "nutriscore": fiche["nutriscore"],
-                "source": f"Open Food Facts (licence ODbL), export du {date_export}",
-            }, ensure_ascii=False) + "\n")
+            meta.write(
+                json.dumps(
+                    {
+                        "code": fiche["code"],
+                        "nom": fiche["nom"],
+                        "marque": fiche["marque"],
+                        "rayon": rayon,
+                        "nutriscore": fiche["nutriscore"],
+                        "source": f"Open Food Facts (licence ODbL), export du {date_export}",
+                    },
+                    ensure_ascii=False,
+                )
+                + "\n"
+            )
     return len(produits)
 
 

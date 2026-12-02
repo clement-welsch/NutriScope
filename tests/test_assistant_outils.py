@@ -1,4 +1,5 @@
 """Tests du catalogue et de l'outil chercher_produit (catalogue factice)."""
+
 import json
 
 import numpy as np
@@ -19,14 +20,22 @@ def faire_catalogue(lignes):
 
 @pytest.fixture
 def cat():
-    return faire_catalogue([
-        {"code": "1", "name": "Nutella", "nutriscore_grade": "e", "completeness": 0.9,
-         "sugars": 56.3, "energy_kcal": 539.0},
-        {"code": "2", "name": "Nutella biscuits", "nutriscore_grade": "d", "completeness": 0.95},
-        {"code": "3", "name": "Pâte à tartiner Nutella bio", "nutriscore_grade": "unknown", "completeness": 0.5},
-        {"code": "4", "name": "Crème brûlée", "nutriscore_grade": "c", "completeness": 0.7},
-        {"code": "5", "name": None, "nutriscore_grade": None},
-    ])
+    return faire_catalogue(
+        [
+            {
+                "code": "1",
+                "name": "Nutella",
+                "nutriscore_grade": "e",
+                "completeness": 0.9,
+                "sugars": 56.3,
+                "energy_kcal": 539.0,
+            },
+            {"code": "2", "name": "Nutella biscuits", "nutriscore_grade": "d", "completeness": 0.95},
+            {"code": "3", "name": "Pâte à tartiner Nutella bio", "nutriscore_grade": "unknown", "completeness": 0.5},
+            {"code": "4", "name": "Crème brûlée", "nutriscore_grade": "c", "completeness": 0.7},
+            {"code": "5", "name": None, "nutriscore_grade": None},
+        ]
+    )
 
 
 def test_normaliser():
@@ -36,8 +45,7 @@ def test_normaliser():
 
 
 def test_fiche_nan_jamais_zero():
-    f = construire_fiche(pd.Series({"code": "9", "name": "X", "nutriscore_grade": "b",
-                                    "sugars": 1.234, "fat": np.nan}))
+    f = construire_fiche(pd.Series({"code": "9", "name": "X", "nutriscore_grade": "b", "sugars": 1.234, "fat": np.nan}))
     assert f["nutriments"]["sucres"] == 1.23
     assert f["nutriments"]["lipides"] is None
     assert f["nutriments"]["sel"] is None
@@ -52,8 +60,13 @@ def test_fiche_grade_invalide(grade):
 
 
 def test_fiche_complete():
-    ligne = {"code": "1", "name": "A", "brand_name": "M", "nutriscore_grade": "a",
-             **{c: np.float32(1.5) for c in COLONNES_NUTRIMENTS.values()}}
+    ligne = {
+        "code": "1",
+        "name": "A",
+        "brand_name": "M",
+        "nutriscore_grade": "a",
+        **{c: np.float32(1.5) for c in COLONNES_NUTRIMENTS.values()},
+    }
     f = construire_fiche(ligne)
     assert f["donnees_incompletes"] is False
     assert f["marque"] == "M"
@@ -122,10 +135,12 @@ def test_exact_d_abord(cat):
 
 
 def test_tri_completeness_nan_en_dernier():
-    c = faire_catalogue([
-        {"code": "a", "name": "lait demi", "completeness": np.nan},
-        {"code": "b", "name": "lait entier", "completeness": 0.2},
-    ])
+    c = faire_catalogue(
+        [
+            {"code": "a", "name": "lait demi", "completeness": np.nan},
+            {"code": "b", "name": "lait entier", "completeness": 0.2},
+        ]
+    )
     r = chercher_produit(c, {"nom": "lait"})
     assert [p["code"] for p in r["produits"]] == ["b", "a"]
 
@@ -136,10 +151,12 @@ def test_mots_dans_le_desordre(cat):
 
 
 def test_mot_de_marque():
-    c = faire_catalogue([
-        {"code": "l", "name": "Pâte à tartiner noir", "brand_name": "xx:lindt", "completeness": 0.5},
-        {"code": "n", "name": "Pâte à tartiner", "brand_name": "xx:nutella", "completeness": 0.9},
-    ])
+    c = faire_catalogue(
+        [
+            {"code": "l", "name": "Pâte à tartiner noir", "brand_name": "xx:lindt", "completeness": 0.5},
+            {"code": "n", "name": "Pâte à tartiner", "brand_name": "xx:nutella", "completeness": 0.9},
+        ]
+    )
     r = chercher_produit(c, {"nom": "pâte lindt"})
     assert r["statut"] == "ok" and r["produits"][0]["code"] == "l"
 

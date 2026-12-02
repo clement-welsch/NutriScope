@@ -1,4 +1,5 @@
 """Tests de la boucle de l'assistant avec un faux client scénarisé."""
+
 import json
 
 import numpy as np
@@ -24,21 +25,35 @@ class FauxClient:
 
 
 def appel(nom, arguments):
-    return {"role": "assistant", "content": "",
-            "tool_calls": [{"function": {"name": nom, "arguments": arguments}}]}
+    return {"role": "assistant", "content": "", "tool_calls": [{"function": {"name": nom, "arguments": arguments}}]}
 
 
 def catalogue():
     base = {c: np.nan for c in COLONNES_NUTRIMENTS.values()}
-    df = pd.DataFrame([{**base, "code": "1", "name": "Nutella", "brand_name": "Ferrero",
-                        "nutriscore_grade": "e", "completeness": 0.9, "sugars": 56.3}])
+    df = pd.DataFrame(
+        [
+            {
+                **base,
+                "code": "1",
+                "name": "Nutella",
+                "brand_name": "Ferrero",
+                "nutriscore_grade": "e",
+                "completeness": 0.9,
+                "sugars": 56.3,
+            }
+        ]
+    )
     df["nom_normalise"] = df["name"].map(normaliser)
     return df
 
 
 def test_appel_outil_puis_reponse():
-    c = FauxClient([appel("chercher_produit", {"nom": "nutella"}),
-                    {"role": "assistant", "content": "Le Nutella contient 56,3 g de sucres."}])
+    c = FauxClient(
+        [
+            appel("chercher_produit", {"nom": "nutella"}),
+            {"role": "assistant", "content": "Le Nutella contient 56,3 g de sucres."},
+        ]
+    )
     r = repondre("Sucres du Nutella ?", catalogue(), c)
     assert r["tours"] == 2 and r["refus"] is None
     assert r["appels"][0]["resultat"]["statut"] == "ok"
@@ -49,8 +64,7 @@ def test_appel_outil_puis_reponse():
 
 
 def test_arguments_en_chaine():
-    c = FauxClient([appel("chercher_produit", '{"code": "1"}'),
-                    {"role": "assistant", "content": "ok"}])
+    c = FauxClient([appel("chercher_produit", '{"code": "1"}'), {"role": "assistant", "content": "ok"}])
     assert repondre("code 1", catalogue(), c)["appels"][0]["resultat"]["statut"] == "ok"
 
 
@@ -62,8 +76,9 @@ def test_outil_inconnu_renvoye_au_modele():
 
 
 def test_chiffre_invente_detecte():
-    c = FauxClient([appel("chercher_produit", {"nom": "nutella"}),
-                    {"role": "assistant", "content": "Il y a 99 g de sucres."}])
+    c = FauxClient(
+        [appel("chercher_produit", {"nom": "nutella"}), {"role": "assistant", "content": "Il y a 99 g de sucres."}]
+    )
     assert repondre("q", catalogue(), c)["chiffres_non_verifies"] == ["99"]
 
 
@@ -82,6 +97,7 @@ def test_refus_filtre_sans_llm():
 
 
 # ---------- Mémoire de conversation ----------
+
 
 def test_historique_transmis_au_tour_suivant():
     c = FauxClient([{"role": "assistant", "content": "Lequel ?"}])
@@ -102,6 +118,7 @@ def test_historique_appelant_non_modifie():
 
 def test_fenetre_glissante_garde_system_et_trois_echanges():
     from src.assistant.assistant import MAX_ECHANGES
+
     c = FauxClient([{"role": "assistant", "content": "ok"}])
     hist = None
     for i in range(5):
@@ -115,19 +132,29 @@ def test_fenetre_glissante_garde_system_et_trois_echanges():
 
 def test_troncature_ne_coupe_pas_un_echange_outille():
     from src.assistant.assistant import _tronquer
-    hist = [{"role": "system", "content": "s"},
-            {"role": "user", "content": "a"}, {"role": "assistant", "content": "", "tool_calls": []},
-            {"role": "tool", "content": "{}"}, {"role": "assistant", "content": "ra"},
-            {"role": "user", "content": "b"}, {"role": "assistant", "content": "rb"}]
+
+    hist = [
+        {"role": "system", "content": "s"},
+        {"role": "user", "content": "a"},
+        {"role": "assistant", "content": "", "tool_calls": []},
+        {"role": "tool", "content": "{}"},
+        {"role": "assistant", "content": "ra"},
+        {"role": "user", "content": "b"},
+        {"role": "assistant", "content": "rb"},
+    ]
     garde = _tronquer(hist, max_echanges=1)
     assert [m["role"] for m in garde] == ["system", "user", "assistant"]
     assert garde[1]["content"] == "b"
 
 
 def test_chiffre_d_un_tour_precedent_est_verifie():
-    c = FauxClient([appel("chercher_produit", {"code": "1"}),
-                    {"role": "assistant", "content": "Trouvé."},
-                    {"role": "assistant", "content": "Il contient 56,3 g de sucres."}])
+    c = FauxClient(
+        [
+            appel("chercher_produit", {"code": "1"}),
+            {"role": "assistant", "content": "Trouvé."},
+            {"role": "assistant", "content": "Il contient 56,3 g de sucres."},
+        ]
+    )
     r1 = repondre("Nutella ?", catalogue(), c)
     r2 = repondre("Et ses sucres ?", catalogue(), c, historique=r1["historique"])
     assert r2["appels"] == [] and r2["chiffres_non_verifies"] == []

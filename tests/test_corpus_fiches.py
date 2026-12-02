@@ -2,11 +2,16 @@ from src.corpus.fiches import fiche_en_texte
 
 
 def _fiche(**nutriments):
-    base = {"kcal": 500.0, "lipides": 20.0, "satures": 5.5, "sucres": 10.0,
-            "sel": 0.0, "fibres": 3.0, "proteines": 7.0}
+    base = {"kcal": 500.0, "lipides": 20.0, "satures": 5.5, "sucres": 10.0, "sel": 0.0, "fibres": 3.0, "proteines": 7.0}
     base.update(nutriments)
-    return {"code": "123", "nom": "Biscuit", "marque": "Marque", "nutriscore": "C",
-            "nutriments": base, "donnees_incompletes": False}
+    return {
+        "code": "123",
+        "nom": "Biscuit",
+        "marque": "Marque",
+        "nutriscore": "C",
+        "nutriments": base,
+        "donnees_incompletes": False,
+    }
 
 
 def _ligne(texte, debut):

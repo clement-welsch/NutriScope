@@ -1,4 +1,5 @@
 """Outil chercher_produit exposé au LLM, avec validation stricte des arguments."""
+
 import json
 import re
 
@@ -61,7 +62,8 @@ def valider_arguments(arguments):
             return None, "l'argument limite doit être compris entre 1 et 5"
         valeurs["limite"] = limite
         return valeurs, None
-    except Exception as e:  # dernier recours
+    # Respecte le contrat de validation, même si un objet fourni lève une exception.
+    except Exception as e:  # noqa: BLE001
         return None, f"arguments invalides : {e}"
 
 
@@ -86,12 +88,14 @@ def chercher_produit(catalogue, arguments) -> dict:
                 if "marque_normalisee" in trouves.columns:
                     texte = texte + " " + trouves["marque_normalisee"].fillna("")
                 trouves = trouves[texte.str.contains(mot, regex=False)]
-            exact = (trouves["nom_normalise"] == cible)
+            exact = trouves["nom_normalise"] == cible
         if exact is not None:
             trouves = trouves.assign(_exact=exact)
             trouves = trouves.sort_values(
-                ["_exact", "completeness"], ascending=[False, False],
-                na_position="last", kind="stable",
+                ["_exact", "completeness"],
+                ascending=[False, False],
+                na_position="last",
+                kind="stable",
             )
         else:
             trouves = trouves.sort_values("completeness", ascending=False, na_position="last", kind="stable")
@@ -99,7 +103,8 @@ def chercher_produit(catalogue, arguments) -> dict:
         statut = "introuvable" if total == 0 else "ok" if total == 1 else "ambigu"
         produits = [construire_fiche(l) for _, l in trouves.head(args["limite"]).iterrows()]
         return {"statut": statut, "total": total, "produits": produits}
-    except Exception as e:  # dernier recours : ne jamais planter la boucle
+    # Renvoie les erreurs de l'outil à l'assistant pour que la boucle puisse continuer.
+    except Exception as e:  # noqa: BLE001
         return {"erreur": f"erreur interne : {e}"}
 
 

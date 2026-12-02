@@ -3,6 +3,7 @@
 Évite de charger tout le catalogue en RAM et ne dépend pas de pandas/pyarrow.
 Les doublons sont conservés : ils doivent provoquer une abstention du scanner.
 """
+
 import json
 import os
 import re
@@ -41,8 +42,9 @@ class CatalogueParquet:
         )[0]
 
     def _requete(self, sql):
-        r = subprocess.run([str(self.executable), "-json", "-c", sql],
-                           capture_output=True, encoding="utf-8", timeout=60)
+        r = subprocess.run(
+            [str(self.executable), "-json", "-c", sql], check=False, capture_output=True, encoding="utf-8", timeout=60
+        )
         if r.returncode:
             raise RuntimeError("Erreur de lecture du catalogue DuckDB : " + r.stderr.strip())
         return json.loads(r.stdout) if r.stdout.strip() else []
