@@ -1,25 +1,35 @@
 """API NutriScope (TP 23).
 
-Pour l'instant, les 4 routes renvoient 501 : seul le contrat est fixé.
-Chaque binôme remplace le `raise HTTPException(501, ...)` de ses routes par le vrai code.
+La route de prédiction du Nutri-Score est branchée. Les trois autres routes
+exposent leur contrat et renvoient 501.
 
 Lancer : uvicorn src.api.main:app --reload   puis ouvrir http://127.0.0.1:8000/docs
 """
 
 import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
-
-from src.ml.nutriscore import charger_modele, predire_nutriscore
 
 ROOT = Path(__file__).resolve().parents[2]
 if not __package__ and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from fastapi import FastAPI, HTTPException, Path, Query
+from fastapi import FastAPI, HTTPException, Path, Query, Request
 
 from src.api.schemas import AssistantAnswer, AssistantQuestion, Product, Score, Substitutes
+from src.database.connection import lire_produit_par_code
+from src.ml.nutriscore import charger_modele, predire_nutriscore
+from src.ml.pretraitement import COLONNES_BDD_VERS_MODELE
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.modele_nutriscore = charger_modele(ROOT / "models" / "model.joblib")
+    yield
+
 
 app = FastAPI(
+    lifespan=lifespan,
     title="API NutriScope",
     description="Fiche produit, Nutri-Score prédit, substituts plus sains et assistant.",
     version="0.1.0",
@@ -39,29 +49,28 @@ def lire_produit(code: str = CODE):
     raise HTTPException(status_code=501, detail="Fiche produit pas encore disponible")
 
 
-@app.get("/produits/{code}/score", response_model=Score, responses={**ERREUR_404})
-def lire_score(code: str = CODE):
-    # 1. Construire un dictionnaire de nutriments fictifs.
-    nutriments_test = {
-        "energy_kcal": 361,
-        "fat": 12.5,
-        "saturated_fat": 4.2,
-        "carbohydrates": 55,
-        "sugars": 10,
-        "proteins": 8,
-        "salt": 1.2,
-        "fiber": 0.0,
-    }
-    nutriscore_grade_test = "c"
-    chemin = ROOT / "models" / "model.joblib"
+@app.get(
+    "/produits/{code}/score",
+    response_model=Score,
+    responses={404: {"description": "Produit inconnu ou sans données nutritionnelles exploitables"}},
+)
+def lire_score(request: Request, code: str = CODE):
+    produit = lire_produit_par_code(code)
 
-    # 2. Charger le pipeline ML.
-    modele = charger_modele(chemin)
-    # 3. Prédire le Nutri-Score.
-    grade, confiance = predire_nutriscore(modele, nutriments_test)
+    if produit is None:
+        raise HTTPException(status_code=404, detail=f"Produit {code} inconnu")
 
-    # 4. Construire et retourner un objet Score.
-    return Score(code=code, predicted_grade=grade, confidence=confiance, nutriscore_grade=nutriscore_grade_test)
+    nutriments = {colonne: produit[colonne] for colonne in COLONNES_BDD_VERS_MODELE}
+    if all(valeur is None for valeur in nutriments.values()):
+        raise HTTPException(status_code=404, detail=f"Produit {code} sans données nutritionnelles exploitables")
+
+    grade, confiance = predire_nutriscore(request.app.state.modele_nutriscore, nutriments)
+    return Score(
+        code=code,
+        predicted_grade=grade,
+        confidence=confiance,
+        nutriscore_grade=produit["nutriscore_grade"],
+    )
 
 
 @app.get("/produits/{code}/substituts", response_model=Substitutes, responses={**ERREUR_404, **ERREUR_501})
