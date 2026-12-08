@@ -15,7 +15,7 @@
 4. Choix du modèle retenu pour l'application, avec ses critères (performance, latence, simplicité de maintenance) tracés dans une ADR (`docs/decisions/`).
 5. Rédiger la note honnête « ce que le modèle rate » : limites, biais possibles par rayon, cas où ne pas lui faire confiance.
 
-**À committer** : notebook comparatif + ADR + `docs/ml/limites_nutriscore.md`.
+**À committer** : [notebook comparatif](../../../notebooks/ml_nutriscore_tp15.ipynb) + [ADR](../../decisions/ADR-TP15-modele-nutriscore.md) + [note de limites](../../ml/limites_nutriscore.md).
 
 ## Mise en situation
 
@@ -43,6 +43,37 @@ correctement.
 - **TP 13** : la colonne `split` figée. Vous ne la recalculez pas
 - **Module 4.4**
 - L'environnement : xgboost 3.4, lightgbm 4.7, catboost 1.2, optuna 5, shap 0.52
+
+Le comparatif principal utilise le Parquet pédagogique de 30 041 produits du TP14.
+Depuis la racine du dépôt, pointe `NUTRISCOPE_DATA` vers ta copie locale, puis
+exécute toutes les cellules du notebook avec le noyau de l’environnement du projet.
+
+```powershell
+$env:NUTRISCOPE_DATA = (Resolve-Path 'data/nutriscope_ml_sample.parquet').Path
+$env:OMP_NUM_THREADS = '4'
+$env:OPENBLAS_NUM_THREADS = '4'
+$env:MKL_NUM_THREADS = '4'
+uv run --locked --group notebooks jupyter lab
+```
+
+Le notebook accepte aussi l'export reconstruit depuis `data/food.parquet`, qui
+utilise `rayon` dérivé de `food_groups_tags`. Chaque exécution compare les modèles à
+l'intérieur du même jeu. Le [guide du pipeline](../../data/pipeline.md) décrit un
+échantillon distinct, destiné aux tests de données.
+
+Depuis la racine du dépôt, après avoir créé l'environnement Python du projet :
+
+```powershell
+$python = ".\.venv\Scripts\python.exe"
+& $python -m src.extract_perimeter
+& $python -m src.storage.preparer_csv
+& $python -m src.storage.convert_parquet
+& $python -m src.storage.export_features --date 20261128
+```
+
+Le pipeline complet de fichiers ne requiert pas PostgreSQL. Il lit `data/food.parquet`
+et écrit l'export sous `data/exports/`; choisis une nouvelle date si l'export existe
+déjà.
 
 ## Étapes, avec leurs points de contrôle
 
@@ -104,7 +135,8 @@ Sur le test, avec votre meilleur modèle :
 - les cinq couples (réel, prédit) les plus fréquents parmi les erreurs ;
 - la **gravité** des erreurs : combien à un cran d'écart, combien à deux, combien à
   trois ou plus ;
-- la performance **par rayon** (`pnns_groups_1`), triée du pire au meilleur.
+- la performance **par rayon** (`pnns_groups_1` dans le jeu TP14, ou `rayon` dans
+  l'export reconstruit), triée du pire au meilleur.
 
 Puis le retour aux données, qui est le cœur du point 3 : sortez **cinq produits réels**
 sur lesquels le modèle hésite entre deux classes voisines (b/c ou d/e), avec leur nom,
@@ -121,7 +153,7 @@ hésitation est un vrai plus, et prépare la phase 6.
 
 ### Étape 5 — L'ADR (30 min) — point 4 du sujet
 
-Un fichier `docs/decisions/ADR-001-modele-nutriscore.md`, une page, cinq sections :
+Un fichier [ADR TP15](../../decisions/ADR-TP15-modele-nutriscore.md), une page, cinq sections :
 contexte, options considérées (au moins trois, avec leurs chiffres), décision,
 conséquences, ce qui déclencherait une révision.
 

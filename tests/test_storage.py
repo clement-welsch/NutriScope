@@ -136,7 +136,7 @@ def test_export_date_decrit_et_cible_complete(jeu, tmp_path):
     finally:
         con.close()
     assert [c["nom"] for c in schema["colonnes"]] == colonnes
-    assert colonnes[:2] == ["code", "rayon"] and colonnes[-2:] == ["nutriscore_grade", "split"]
+    assert colonnes[:3] == ["code", "product_name", "rayon"] and colonnes[-2:] == ["nutriscore_grade", "split"]
     assert set(NUTRIMENTS_CLES) <= set(colonnes)
     assert manquants == 0 and grades == 0
     assert schema["lignes"] == sum(schema["repartition_cible"].values()) > 0
