@@ -1,29 +1,37 @@
-# Nutri-Score prédit — Limites et cas de prudence
+# Nutri-Score prédit — Limites et cas d’abstention
 
 ## Ce que le modèle sait faire
 
-**Faits observés.** La cible est le grade A–E déclaré dans Open Food Facts. Le TP14 rapporte, pour sa forêt équilibrée, un F1 macro test de 0,85775, une accuracy de 87,36 % et une accuracy équilibrée de 85,87 %. Ces chiffres concernent l’échantillon étiqueté du TP14. Le grade déclaré, le grade prédit et le calcul officiel selon le barème applicable ont des provenances distinctes.
+Sur les 5 965 produits test du Parquet pédagogique, le boosting histogramme sélectionné en CV atteint **0,89462 en F1 macro**, 90,95 % d’accuracy et 89,55 % d’accuracy équilibrée. Parmi les 540 erreurs, 478 (88,5 %) sont d’un cran, 53 de deux crans et 9 d’au moins trois crans. Le modèle imite les grades déclarés sur les fiches étiquetées. La qualité des estimations pour les produits sans grade reste inconnue.
 
-**Incertitude.** Les produits dépourvus d’un grade déclaré peuvent différer des produits évalués, notamment par la complétude des fiches.
+Les codes-barres sont uniques sur l’ensemble du jeu. Parmi les lignes test, 503 ont un profil d’entrées identique à celui d’au moins une ligne train, valeurs manquantes comprises. Cela peut refléter des formulations communes ou des variantes sous des codes distincts. Le split pédagogique est conservé. Un test regroupé par familles de produits reste à faire.
 
-**À mesurer au TP15.** F1 macro, accuracy, accuracy équilibrée et parts d’erreurs à un cran, deux crans et trois crans ou plus.
+## Les classes difficiles
 
-## Classes difficiles
+Le grade B a le rappel le plus faible (81,1 %). Il est surtout confondu avec C (9,4 %) et A (9,1 %). Les couples déclaré → prédit les plus fréquents sont E→D (75), C→B (74), C→D (72), B→C (59) et B→A (57). Le [notebook](../../notebooks/ml_nutriscore_tp15.ipynb) contient les données de cinq erreurs voisines et leurs diagnostics provisoires. La marge entre les deux premières probabilités sert à repérer les fiches à examiner. Aucun seuil d’abstention calibré n’a été évalué.
 
-**Fait observé au TP14.** Dans la matrice de validation croisée de la forêt équilibrée, le rappel du grade B est d’environ 75 %. Environ 14 % des B sont prédits C et 10 % sont prédits A.
+## Les rayons non couverts
 
-**À mesurer au TP15.** Relever les rappels, les principaux couples déclaré–prédit et leur gravité. Examiner jusqu’à cinq confusions voisines B/C ou D/E à partir des fiches du test. Pour chacune, documenter les preuves et les vérifications restantes avant d’attribuer une cause. Une faible marge du modèle désigne un cas à examiner.
+| Rayon | Train | Test | F1 macro | Erreurs d’au moins deux crans |
+| --- | ---: | ---: | ---: | ---: |
+| Alcoholic beverages | 33 | 10 | 0,389 | 2 |
+| Sugary snacks | 5 138 | 1 349 | 0,820 | 7 |
+| Fruits and vegetables | 1 660 | 403 | 0,822 | 12 |
+| Cereals and potatoes | 2 661 | 603 | 0,829 | 7 |
+| Composite foods | 2 082 | 494 | 0,839 | 3 |
+| Fat and sauces | 1 770 | 422 | 0,888 | 5 |
+| Beverages | 1 762 | 471 | 0,891 | 3 |
+| Fish Meat Eggs | 4 384 | 1 110 | 0,900 | 12 |
+| Milk and dairy products | 3 053 | 715 | 0,903 | 8 |
+| Salty snacks | 1 533 | 388 | 0,913 | 3 |
 
-## Couverture et biais possibles par rayon
+Le rayon boissons alcoolisées compte 10 produits test et seulement trois grades déclarés. Dans les snacks sucrés, 875 fiches sur 1 349 sont E, contre 10 B. L’accuracy de 95,0 % y masque la difficulté sur les grades moins fréquents. Les rayons absents du tableau, dont les aliments infantiles, n’ont aucun produit évalué dans le test pédagogique.
 
-**Incertitudes.** Les rayons peu représentés, les fiches incomplètes et les produits soumis à des règles de catégorie particulières peuvent concentrer des erreurs. La performance dépend aussi de la composition en grades du rayon. Aucun biais TP15 n’a encore été mesuré.
+## Quand suspendre l’estimation
 
-**À mesurer.** Comparer les effectifs train et test, la distribution des grades, le F1 macro, l’accuracy et les erreurs de deux crans ou plus par rayon `pnns_groups_1`. Identifier les rayons absents ou trop peu représentés pour conclure, en précisant les effectifs. Comparer la complétude des produits avec et sans grade déclaré avant de généraliser les résultats au catalogue.
-
-## Cas de prudence pour l’application
-
-**Règles proposées à valider.** Suspendre l’affichage d’une estimation si des nutriments essentiels manquent ou ont des unités incohérentes, si le rayon est inconnu ou insuffisamment évalué, ou si une règle propre au produit dépend d’une information absente. En cas de conflit avec le grade déclaré, conserver les deux provenances et orienter la fiche vers une vérification. Si une estimation est affichée, l’identifier comme « grade prédit ». Définir les critères d’abstention sur des données de validation et en mesurer la couverture avant intégration.
-
-[Notebook TP15](../../notebooks/ml_nutriscore_tp15.ipynb) · [Notebook TP14](../../notebooks/ml_nutriscore.ipynb) · [ADR](../decisions/ADR-TP15-modele-nutriscore.md)
+- Masquer le grade prédit pour les boissons alcoolisées, les aliments infantiles et les rayons inconnus ou absents de l’évaluation. Vérifier l’éligibilité et le barème de la catégorie avant toute présentation d’un grade.
+- Mettre en revue les fiches dont les nutriments essentiels manquent ou présentent une incohérence d’unité, de masse ou d’énergie. Demander les valeurs de l’étiquette avant d’afficher une estimation.
+- Si une catégorie requiert une information absente comme la composition détaillée, s’abstenir tant que son barème et ses entrées restent indéterminés.
+- Conserver le grade déclaré et sa provenance en cas de divergence avec une prédiction. Afficher la mention « grade prédit » pour les estimations autorisées. Valider la couverture et le taux d’erreur d’une politique d’abstention sur un jeu indépendant avant intégration.
 
 Données © Open Food Facts contributors, licence ODbL 1.0.

@@ -68,6 +68,7 @@ def extraire_brut(source: str | Path, destination: str | Path) -> pd.DataFrame:
             "carbohydrates_100g": "carbohydrates",
             "sugars_100g": "sugars",
             "fiber_100g": "fiber",
+            "fruits-vegetables-legumes_100g": "fruits-vegetables-legumes",
             "proteins_100g": "proteins",
             "salt_100g": "salt",
             "sodium_100g": "sodium",

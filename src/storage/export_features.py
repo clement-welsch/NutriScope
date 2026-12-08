@@ -52,9 +52,9 @@ PHRASES_FILTRES = [
 ]
 
 SELECTION = """
-    code, rayon,
+    code, product_name, rayon,
     "energy-kcal_100g", fat_100g, "saturated-fat_100g", carbohydrates_100g, sugars_100g, proteins_100g, salt_100g,
-    fiber_100g, additives_n, nova_group,
+    fiber_100g, {fruits_legumes}, additives_n, nova_group,
     CAST(CASE WHEN carbohydrates_100g > 0 THEN sugars_100g / carbohydrates_100g END AS FLOAT) AS ratio_sucres_glucides,
     CAST(CASE WHEN fat_100g > 0 THEN "saturated-fat_100g" / fat_100g END AS FLOAT) AS ratio_satures_lipides,
     CAST(fat_100g * 9 / "energy-kcal_100g" AS FLOAT) AS part_energie_lipides,
@@ -64,6 +64,7 @@ SELECTION = """
 # colonne : (unité, description, politique des manquants pour le TP 14)
 COLONNES = {
     "code": ("", "Code-barres (texte, zéros de tête conservés). Identifiant : jamais une feature.", "aucun manquant"),
+    "product_name": ("", "Nom du produit, conservé pour l'audit et jamais utilisé comme feature.", "peut être manquant"),
     "rayon": (
         "",
         "Food group OFF de niveau 1 (slug), 'unknown' si absent. Catégorielle.",
@@ -80,6 +81,11 @@ COLONNES = {
         "g/100 g",
         "Fibres.",
         "imputer par la médiane du rayon (calculée sur le train seulement) + indicateur de manquant",
+    ),
+    "fruits-vegetables-legumes_100g": (
+        "%",
+        "Part de fruits, légumes et légumineuses déclarée par Open Food Facts.",
+        "imputer par la médiane du train + indicateur de manquant",
     ),
     "additives_n": (
         "nombre",
@@ -162,13 +168,17 @@ def exporter(dossier_parquet: str | Path, dossier_sortie: str | Path, date: Date
     connexion = duckdb.connect()
     try:
         creer_vue_produits(connexion, dossier_parquet)
+        colonne_fruits_legumes = '"fruits-vegetables-legumes_100g"'
+        if "fruits-vegetables-legumes_100g" not in connexion.table("produits").columns:
+            colonne_fruits_legumes = f"CAST(NULL AS FLOAT) AS {colonne_fruits_legumes}"
+        selection = SELECTION.format(fruits_legumes=colonne_fruits_legumes)
         connexion.execute("SET threads = 1")  # un seul fil : ordre et octets stables d'une exécution à l'autre
         # Dans chaque grade, les produits sont rangés par md5(code + graine) — un ordre pseudo-aléatoire
         # qui ne dépend que du produit — et les PART_TEST premiers partent en test.
         connexion.execute(f"""
             COPY (
                 WITH retenus AS (
-                    SELECT {SELECTION} FROM produits
+                    SELECT {selection} FROM produits
                     WHERE {" AND ".join(f"({f})" for f in FILTRES_SQL)}
                 ), tirage AS (
                     SELECT *,
