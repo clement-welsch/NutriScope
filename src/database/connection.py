@@ -38,3 +38,32 @@ def create_duckdb_connection():
     )
 
     return connection
+
+
+def lire_produit_par_code(code: str) -> dict | None:
+    """Lit le grade enregistré et les nutriments du produit, en conservant les NULL."""
+    with create_duckdb_connection() as connection:
+        requete_sql = f"""
+            SELECT
+                p.nutriscore_grade,
+                n.energy_kcal,
+                n.fat,
+                n.saturated_fat,
+                n.carbohydrates,
+                n.sugars,
+                n.proteins,
+                n.salt,
+                n.fiber
+            FROM {POSTGRES_DB_ALIAS}.public.products AS p
+            LEFT JOIN {POSTGRES_DB_ALIAS}.public.nutrients AS n ON n.code = p.code
+            WHERE p.code = ?
+        """
+
+        resultat = connection.execute(requete_sql, [code])
+        ligne = resultat.fetchone()
+
+        if ligne is None:
+            return None
+
+        colonnes = [description[0] for description in resultat.description]
+        return dict(zip(colonnes, ligne, strict=True))
