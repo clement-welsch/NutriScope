@@ -51,3 +51,7 @@ justifie le seuil de complétude retenu pour le profiling
 ## Documentation
 
 - Tout choix technique structurant (format de données, seuils, méthode de nettoyage...) est justifié dans [docs/journal.md](docs/journal.md), pas seulement dans le code ou la PR.
+
+## Revue DesignerUIX
+
+Dans ce fork, pour une PR qui change l’interface de démonstration, utiliser la [revue DesignerUIX](docs/revue-designeruix.md) avant de coder. Les changements partagés suivent la revue d’équipe ci-dessus.
